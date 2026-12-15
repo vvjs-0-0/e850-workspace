@@ -12,6 +12,14 @@ def digest(path):
     with path.open('rb') as f:
         return hashlib.file_digest(f, 'sha256').hexdigest()
 
+def report_tar_log(root):
+    log = root / 'tar.log'
+    if log.is_file():
+        with log.open('rb') as stream:
+            stream.seek(max(0, log.stat().st_size - 2048))
+            for line in stream.read().decode('utf-8', errors='replace').splitlines()[-8:]:
+                say('TAR', line[:250])
+
 def stage():
     if platform.machine()!='aarch64' or os.getuid()!=0 or platform.node()!='e850-96':
         raise RuntimeError('Expected root on e850-96')
@@ -27,7 +35,8 @@ def stage():
     if (root/'complete').exists():
         return root
     if list(root.iterdir()):
-        raise RuntimeError('Incomplete staging folder. Start with a new backup ID.')
+        report_tar_log(root)
+        raise RuntimeError('Incomplete staging folder. Inspect the reported tar log before retrying.')
     usage=shutil.disk_usage('/')
     if shutil.disk_usage(root).free < usage.used+512*1024**2:
         raise RuntimeError('Insufficient disk space for staging')
@@ -56,7 +65,8 @@ def stage():
             try: p.wait(10)
             except subprocess.TimeoutExpired: say('PACK', (root/'debian.tar.gz').stat().st_size//2**20)
     if p.returncode:
-        raise RuntimeError('tar failed, inspect '+str(root/'tar.log')+' and restart with a fresh ID')
+        report_tar_log(root)
+        raise RuntimeError(f'tar exited with status {p.returncode}. Staged files are still at {root}')
     (root/'complete').touch()
     return root
 

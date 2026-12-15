@@ -109,7 +109,7 @@ try {
  while ($true) {
     $frame=Read-Frame
     if ($frame -eq "DONE $Id") {break}
-    if ($frame -match '^(STAGE|BOOT|PACK) ') {Write-ProgressLine $frame; continue}
+    if ($frame -match '^(STAGE|BOOT|PACK|TAR) ') {Write-ProgressLine $frame; continue}
     if ($frame -notmatch '^FILE ([a-z.]+) ([0-9]+) ([a-f0-9]{64})$'){throw "Bad reply"}
     $name=$Matches[1]
     if ($name -cnotin $required -or $name -in $seen) {throw 'Unexpected file'}
