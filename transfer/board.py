@@ -17,7 +17,7 @@ def stage():
         raise RuntimeError('Expected root on e850-96')
     boot=Path('/dev/mmcblk0p15')
     if (Path(command('findmnt','-n','-o','SOURCE','/')).resolve()!=Path('/dev/mmcblk0p24')
-        or not boot.is_block() or command('blockdev','--getsize64',str(boot))!='104857600'
+        or not boot.is_block_device() or command('blockdev','--getsize64',str(boot))!='104857600'
         or 'PARTNAME=boot' not in Path('/sys/class/block/mmcblk0p15/uevent').read_text().splitlines()):
         raise RuntimeError('Unexpected root or boot partition, stopping before backup')
     root=Path('/var/tmp')/('e850-export-'+code)

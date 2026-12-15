@@ -4,6 +4,10 @@ param(
  [string]$Destination=(Join-Path $PSScriptRoot '..\..\migration\private')
 )
 $ErrorActionPreference='Stop'
+function Write-ProgressLine([string]$text) {
+ Write-Host $text
+ Add-Content -LiteralPath $log -Value ("{0} {1}" -f (Get-Date -Format T),$text) -Encoding UTF8
+}
 function Read-Frame([int]$Seconds=180) {
  $clock=[Diagnostics.Stopwatch]::StartNew()
  while ($clock.Elapsed.TotalSeconds -lt $Seconds) {
@@ -13,7 +17,7 @@ function Read-Frame([int]$Seconds=180) {
         $line=$script:buffer.Substring(0,$end).TrimEnd([char]13)
         $script:buffer=$script:buffer.Substring($end+1)
         if (!$line.StartsWith("$marker ")) {
-            if ($line -match '^(Traceback|\w+Error:|(-?bash|sh|stty|python3):)' -and $line.Length -lt 250) {Write-Host $line}
+            if ($line -match '^(Traceback|\w+Error:|(-?bash|sh|stty|python3):)' -and $line.Length -lt 250) {Write-ProgressLine $line}
             continue
         }
         if ($line.StartsWith("$marker ERROR ")) {throw $line}
@@ -55,7 +59,7 @@ function Receive-File($name,[long]$size,$digest) {
         }
         if (!$ok){throw "Retry limit at $pos"}
         if ($watch.Elapsed.TotalSeconds -ge 5) {
-            Write-Host ("Receiving {0}: {1:N1} / {2:N1} MiB" -f $name,($file.Position/1MB),($size/1MB))
+            Write-ProgressLine ("Receiving {0}: {1:N1} / {2:N1} MiB" -f $name,($file.Position/1MB),($size/1MB))
             $watch.Restart()
         }
     }
@@ -65,13 +69,14 @@ function Receive-File($name,[long]$size,$digest) {
  } finally { $file.Dispose() }
  if ($actual -ne $digest) {throw "SHA-256 mismatch: $name"}
  [IO.File]::Move("$path.part",$path)
- Write-Host "Verified $name $digest"
+ Write-ProgressLine "Verified $name $digest"
  $serial.Write("$marker OK`n")
 }
 $folder=[IO.Path]::GetFullPath((Join-Path $Destination "board-$Id"))
 [void][IO.Directory]::CreateDirectory($folder)
 if(Test-Path (Join-Path $folder 'VERIFIED.txt')) {throw 'Already backed up. Omit -Id for a new snapshot.'}
-Write-Host "Board snapshot ID: $Id - save this ID for resume."
+$log=Join-Path $folder 'transfer.log'
+Write-ProgressLine "Board snapshot ID: $Id - save this ID for resume."
 $marker='EZ'+$Id
 $buffer=''
 $serial=[IO.Ports.SerialPort]::new($Port,115200)
@@ -86,7 +91,7 @@ try {
  $serial.Write(('printf "\n%s %s-%s-%s\n" "{0}" "$(uname -m)" "$(id -u)" "$(hostname)"' -f $marker)+"`n")
  if ((Read-Frame 12) -ne 'aarch64-0-e850-96'){throw 'Expected e850-96 Debian root prompt'}
  $payload=[IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'board.py'))
- Write-Host 'USB connected. Debian root prompt confirmed.'
+ Write-ProgressLine 'USB connected. Debian root prompt confirmed.'
  $compressed=New-Object IO.MemoryStream
  $gzip=[IO.Compression.GzipStream]::new($compressed,[IO.Compression.CompressionMode]::Compress,$true)
  $gzip.Write($payload,0,$payload.Length)
@@ -98,13 +103,13 @@ try {
  if ($remote.Length -gt 4050) {throw 'Command too long'}
  $serial.Write($remote+"`n")
  if((Read-Frame 15) -ne 'LOADING'){throw 'Board setup failed'}
- Write-Host 'Checking boot partition and free space...'
+ Write-ProgressLine 'Checking boot partition and free space...'
  $required=@('boot.img','debian.tar.gz','storage.txt','kernel.txt','packages.tsv','services.txt','tar.log')
  $seen=@()
  while ($true) {
     $frame=Read-Frame
     if ($frame -eq "DONE $Id") {break}
-    if ($frame -match '^(STAGE|BOOT|PACK) ') {Write-Host $frame; continue}
+    if ($frame -match '^(STAGE|BOOT|PACK) ') {Write-ProgressLine $frame; continue}
     if ($frame -notmatch '^FILE ([a-z.]+) ([0-9]+) ([a-f0-9]{64})$'){throw "Bad reply"}
     $name=$Matches[1]
     if ($name -cnotin $required -or $name -in $seen) {throw 'Unexpected file'}
@@ -115,7 +120,10 @@ try {
  $serial.Write("$marker VERIFIED`n")
  if ((Read-Frame 30) -ne "CLEAN $Id") {throw 'Staging cleanup unconfirmed'}
  $seen | ForEach-Object { (Get-FileHash -LiteralPath (Join-Path $folder $_)).Hash+'  '+$_ } | Set-Content (Join-Path $folder 'VERIFIED.txt') -Encoding ASCII
- Write-Host "Verified local snapshot: $folder"
+ Write-ProgressLine "Verified local snapshot: $folder"
+} catch {
+ Write-ProgressLine $_.Exception.Message
+ throw
 } finally {
  $serial.Dispose()
  $hash.Dispose()
