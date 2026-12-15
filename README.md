@@ -5,7 +5,7 @@ Debian 12 ARM64와 5.10.157-e850-prep 커널에서 작업한 카메라, HDMI, US
 ## 다른 Windows PC에서 시작하기
 
 1. 이 비공개 저장소를 짧은 경로에 복제한다. 예를 들어 `C:\e850`을 사용한다.
-2. Releases의 PC 환경에서 e850-pc.7z.001부터 .007까지 모두 같은 폴더에 받는다. 복호화 키는 기존 PC에서 별도 경로로 가져온다. 키는 저장소와 릴리스에 포함되지 않는다.
+2. PC 환경 릴리스에서 e850-pc.7z.001부터 .007까지 모두 같은 폴더에 받는다. 복호화 키는 기존 PC에서 별도 경로로 가져온다. 키는 저장소와 릴리스에 포함되지 않는다. [PC 환경 릴리스](https://github.com/vvjs-0-0/e850-workspace/releases/tag/pc-20261215)
 3. PC-ASSETS.sha256으로 각 조각을 확인하고 7-Zip 또는 반디집에서 .001을 열어 빈 폴더에 푼다. 아래 복원 도구가 해시를 검사하고 누락된 파일만 채운다. 압축을 푼 폴더 바로 아래에 outputs와 work가 있어야 한다.
 4. Debian이 설치된 기존 보드를 USB 데이터 케이블로 연결한다. 장치 관리자에서 새 COM 번호를 확인한다. PuTTY 등 다른 직렬 콘솔을 닫은 뒤 저장소 루트 PowerShell에서 실행한다.
 
@@ -47,3 +47,5 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\transfer\Backup-Board.
 기본 결과는 저장소 상위 폴더의 migration/private/board-ID에 저장된다. VERIFIED.txt와 boot.img, debian.tar.gz, 설치 패키지, 서비스와 커널 목록을 확인한다. 이 폴더의 평문 자료에는 시스템 설정이 포함되므로 Git에 추가하지 않는다.
 
 부팅 파티션과 루트 파일시스템만 대상으로 한다. 마운트된 외장 저장소, 가상 파일시스템, 임시 파일, 시스템 로그, SSH 키, 네트워크 연결 프로필, 개인 녹음 등은 제외한다. 실제 제외 목록은 transfer/board.py에 있다. debian.tar.gz는 파일 단위 백업이므로 fastboot flash userdata에 입력하면 안 된다.
+
+2026-12-15 실물에서 부팅 파티션 100 MiB와 Debian 루트 파일을 복사하고 SHA-256을 확인했다. Debian 백업에 5.10.157-e850-prep 모듈 144개, Calliope 펌웨어 4개, E850 서비스·설정 파일 6개가 들어 있다. 보드 릴리스의 세 조각을 내려받아 BOARD-ASSETS.sha256과 대조한 뒤 PC 환경과 같은 키로 압축을 푼다. Debian 아카이브는 Linux에서 권한, 소유자, 심볼릭 링크와 확장 속성을 보존해 다룬다. [보드 백업 릴리스](https://github.com/vvjs-0-0/e850-workspace/releases/tag/board-83b19a0520b84e45930a)
