@@ -2,6 +2,10 @@
 import base64, hashlib, os, platform, re, select, shutil, subprocess, sys
 from pathlib import Path
 
+FILES = {'boot.img', 'debian.tar.gz', 'storage.txt', 'kernel.txt',
+         'packages.tsv', 'services.txt', 'tar.log'}
+SYS_WARNING = 'tar: ./sys: file changed as we read it'
+
 def say(*args):
     print(marker, *args, flush=True)
 
@@ -20,6 +24,27 @@ def report_tar_log(root):
             for line in stream.read().decode('utf-8', errors='replace').splitlines()[-8:]:
                 say('TAR', line[:250])
 
+def recover_archive(root, boot):
+    if {p.name for p in root.iterdir()} != FILES:
+        return False
+    log = (root / 'tar.log').read_text(errors='replace').splitlines()
+    if log != [SYS_WARNING]:
+        return False
+    saved_boot = root / 'boot.img'
+    if saved_boot.stat().st_size != 104857600 or digest(saved_boot) != digest(boot):
+        raise RuntimeError('Staged boot image does not match the current boot partition')
+    archive = str(root / 'debian.tar.gz')
+    say('CHECK', 'Checking compression integrity')
+    subprocess.run(['gzip', '-t', '--', archive], check=True)
+    say('CHECK', 'Checking required Debian files')
+    paths = set(command('tar', '-tzf', archive).splitlines())
+    required = {'./etc/debian_version', './var/lib/dpkg/status', './etc/systemd/system/'}
+    if not required.issubset(paths) or any(path.startswith('./sys/') and path != './sys/' for path in paths):
+        raise RuntimeError('The staged archive is missing required files or contains live sysfs entries')
+    (root / 'complete').touch()
+    say('CHECK', 'Staged archive verified. Resuming transfer')
+    return True
+
 def stage():
     if platform.machine()!='aarch64' or os.getuid()!=0 or platform.node()!='e850-96':
         raise RuntimeError('Expected root on e850-96')
@@ -36,6 +61,8 @@ def stage():
         return root
     if list(root.iterdir()):
         report_tar_log(root)
+        if recover_archive(root, boot):
+            return root
         raise RuntimeError('Incomplete staging folder. Inspect the reported tar log before retrying.')
     usage=shutil.disk_usage('/')
     if shutil.disk_usage(root).free < usage.used+512*1024**2:
@@ -52,7 +79,7 @@ def stage():
     with (root/'boot.img').open('rb') as f:
         say('BOOT',hashlib.sha256(f.read(64929792)).hexdigest())
     # Skip transient trees, every staging directory, and private user data.
-    skip=['dev/*','proc/*','sys/*','run/*','tmp/*','mnt/*','media/*','lost+found/*',
+    skip=['dev/*','proc/*','sys','run/*','tmp/*','mnt/*','media/*','lost+found/*',
           'var/tmp/e850-export-*','var/log/*','var/cache/apt/archives/*.deb',
           'root/.cache/*','root/.ssh','home/*/.ssh','root/.bash_history','home/*/.bash_history',
           'root/.Xauthority','root/.ICEauthority','etc/ssh/ssh_host_*','etc/NetworkManager/system-connections/*',
@@ -94,7 +121,7 @@ def transfer(root):
     say('DONE',code)
     if receive()==['VERIFIED']:
         for f in root.iterdir():
-            if f.name in {'complete','boot.img','packages.tsv','services.txt','storage.txt','kernel.txt','tar.log','debian.tar.gz'}:
+            if f.name in FILES or f.name=='complete':
                 f.unlink()
         root.rmdir()
         say('CLEAN',code)

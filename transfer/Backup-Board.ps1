@@ -99,8 +99,11 @@ try {
  $encoded=[Convert]::ToBase64String($compressed.ToArray())
  $compressed.Dispose()
  $sha=Get-Digest $payload
- $remote='( old=$(stty -g) || exit; trap ''stty "$old"'' EXIT; stty -echo; printf "\n%s LOADING\n" "{0}"; python3 -u -c ''import base64,sys,gzip,hashlib; b=gzip.decompress(base64.b64decode("{1}")); assert hashlib.sha256(b).hexdigest()=="{2}"; exec(compile(b,"board.py","exec"))'' {0} {3} || printf "\n%s ERROR python failed\n" "{0}" )' -f $marker,$encoded,$sha,$Id
- if ($remote.Length -gt 4050) {throw 'Command too long'}
+ $payloadCommand='e850_backup_payload="{0}"; printf "\n%s PAYLOAD\n" "{1}"' -f $encoded,$marker
+ if ($payloadCommand.Length -gt 4050) {throw 'Command too long'}
+ $serial.Write($payloadCommand+"`n")
+ if((Read-Frame 15) -ne 'PAYLOAD'){throw 'Board did not receive the backup program'}
+ $remote='( old=$(stty -g) || exit; trap ''stty "$old"'' EXIT; stty -echo; printf "\n%s LOADING\n" "{0}"; python3 -u -c ''import base64,sys,gzip,hashlib; b=gzip.decompress(base64.b64decode(sys.argv.pop(1))); assert hashlib.sha256(b).hexdigest()=="{1}"; exec(compile(b,"board.py","exec"))'' "$e850_backup_payload" {0} {2} || printf "\n%s ERROR python failed\n" "{0}" ); unset e850_backup_payload' -f $marker,$sha,$Id
  $serial.Write($remote+"`n")
  if((Read-Frame 15) -ne 'LOADING'){throw 'Board setup failed'}
  Write-ProgressLine 'Checking boot partition and free space...'
@@ -109,7 +112,7 @@ try {
  while ($true) {
     $frame=Read-Frame
     if ($frame -eq "DONE $Id") {break}
-    if ($frame -match '^(STAGE|BOOT|PACK|TAR) ') {Write-ProgressLine $frame; continue}
+    if ($frame -match '^(STAGE|BOOT|PACK|TAR|CHECK) ') {Write-ProgressLine $frame; continue}
     if ($frame -notmatch '^FILE ([a-z.]+) ([0-9]+) ([a-f0-9]{64})$'){throw "Bad reply"}
     $name=$Matches[1]
     if ($name -cnotin $required -or $name -in $seen) {throw 'Unexpected file'}
