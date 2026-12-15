@@ -1,0 +1,23 @@
+[
+  {
+    "name": "List the current folder",
+    "audio": "voice-demo.wav",
+    "spoken": "현재 폴더 목록 보여 주세요.",
+    "expected": "(?m)^폴더 목록: \\.(?:\\r?$)",
+    "proof": "a listing of the current folder"
+  },
+  {
+    "name": "Find audio-check.log",
+    "audio": "voice-benchmark/find-log.wav",
+    "spoken": "오디오 체크 로그 파일 찾아 주세요.",
+    "expected": "(?m)^\\d+\\. [^\\r\\n]*[\\\\/]audio-check\\.log\\r?$",
+    "proof": "a numbered path to audio-check.log"
+  },
+  {
+    "name": "Find the newest headset recording",
+    "audio": "voice-benchmark/latest-recording.wav",
+    "spoken": "헤드셋으로 녹음한 파일 중 가장 최근 것 하나만 찾아 주세요.",
+    "expected": "\\A1\\. [^\\r\\n]*[\\\\/]e850-headset-recorder[\\\\/][^\\r\\n]+\\.wav\\s*\\z",
+    "proof": "one saved WAV path from the headset recorder"
+  }
+]

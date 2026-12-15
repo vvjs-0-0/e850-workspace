@@ -1,0 +1,22 @@
+# Stage 1 (loaded before the rescue-shell prompt): BSP vendor_boot order first,
+# then what the eMMC, PMIC, watchdog and the USB device port need.
+# modprobe pulls in dependencies.
+exynos-chipid_v2
+exynos-reboot
+clk_exynos
+# exynos_mct: left out, the ARM arch timer is the tick (MCT local timer IRQs never reach CPU1-7)
+pinctrl-samsung-core
+i2c-exynos5
+i2c-s3c2410
+exynos-pd
+exynos_acpm
+acpm-mfd-bus
+s2mpu12_mfd
+s2mpu12-regulator
+dw_mmc-exynos
+s3c2410_wdt
+phy-exynos-usbdrd-super
+usb_notify_layer
+usb_notifier
+s2m_pdic_module
+dwc3-exynos-usb

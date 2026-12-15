@@ -1,0 +1,85 @@
+python3 - <<'E850FAST'
+import base64
+import gzip
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+payload = """
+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
+"""
+
+source = gzip.decompress(base64.b64decode(payload))
+if hashlib.sha256(source).hexdigest() != "b2fbd7772586614d2b84155760f762c13426a93984dfc8d5bce8968698f1d3ee":
+    raise SystemExit("Incomplete paste")
+target = Path("/usr/local/bin/e850-files-fast")
+compile(source, str(target), "exec")
+staged = None
+try:
+    with tempfile.NamedTemporaryFile(dir=target.parent, prefix=".e850-files-fast-", delete=False) as stream:
+        staged = Path(stream.name)
+        stream.write(source)
+    with tempfile.TemporaryDirectory(prefix="e850-fast-check-") as folder:
+        root = Path(folder)
+        (root / "nested").mkdir()
+        (root / "nested/e850-check.txt").write_bytes(b"E850_FAST_READ_OK\n")
+        result = subprocess.run(
+            [sys.executable, str(staged), "--workdir", folder, "--ask", "e850-check.txt \ud30c\uc77c\uc744 \ucc3e\uc544\uc11c \uc77d\uc5b4 \uc918"],
+            capture_output=True, text=True, encoding="utf-8", timeout=10, check=False
+        )
+        if result.returncode or "E850_FAST_READ_OK" not in result.stdout:
+            print(result.stdout + result.stderr, end="")
+            raise SystemExit("Fast mode check failed. Run this on the board with e850-files already installed.")
+        print(result.stdout, end="")
+    staged.chmod(0o755)
+    os.replace(staged, target)
+finally:
+    if staged is not None:
+        staged.unlink(missing_ok=True)
+print("READY: e850-files-fast")
+E850FAST

@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+if [ "${1:-}" = --session ]; then
+    # xinit starts this client after Xorg is ready. Refresh DECON after the VT handoff.
+    (
+        sleep 2
+        exec /usr/local/bin/fb-hold.py
+    ) &
+    hdmi_pid=$!
+    trap 'kill "$hdmi_pid" 2>/dev/null || true; wait "$hdmi_pid" 2>/dev/null || true' 0
+    /usr/bin/startxfce4
+    exit
+fi
+
+terminal=$(tty)
+case "$terminal" in
+    /dev/tty[1-9]*) ;;
+    *) echo 'Run this from an HDMI keyboard console.' >&2; exit 1 ;;
+esac
+
+exec startx /usr/local/bin/start-e850-xfce --session -- /usr/bin/Xorg :0 \
+    "vt${terminal#/dev/tty}" -keeptty -nolisten tcp -config /etc/X11/e850-xfce.conf

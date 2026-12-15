@@ -1,0 +1,27 @@
+--- a/abox.c
++++ b/abox.c
+@@ -3658,9 +3658,7 @@
+ 	abox_qos_init(dev);
+ 
+-	pm_runtime_enable(dev);
+ 	pm_runtime_set_autosuspend_delay(dev, 500);
+ 	pm_runtime_use_autosuspend(dev);
+-	pm_runtime_get(dev);
+ 
+ 	data->qos_nb.notifier_call = abox_qos_notifier;
+ 	abox_qos_add_notifier(ABOX_QOS_AUD, &data->qos_nb);
+@@ -3700,8 +3698,14 @@
+ 	platform_register_drivers(abox_sub_drivers,
+ 			ARRAY_SIZE(abox_sub_drivers));
+ 	of_platform_populate(np, NULL, NULL, dev);
+ 
++	/*
++	 * Child binding can resume its parent. Let the core probes register
++	 * their firmware descriptors before the first runtime resume.
++	 */
++	pm_runtime_enable(dev);
++	pm_runtime_get_sync(dev);
+ 	pm_runtime_put(dev);
+ 
+ 	abox_info(dev, "%s: probe complete\n", __func__);
+ 	return 0;

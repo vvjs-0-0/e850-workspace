@@ -1,0 +1,29 @@
+--- a/abox.c
++++ b/abox.c
+@@ -3707,7 +3707,17 @@
+ 	 * their firmware descriptors before the first runtime resume.
+ 	 */
+ 	pm_runtime_enable(dev);
+-	pm_runtime_get_sync(dev);
++	ret = pm_runtime_get_sync(dev);
++	/*
++	 * Keep the first working Calliope session available for jack testing.
++	 * Pin the runtime PM state before releasing the probe's reference.
++	 */
++	if (ret >= 0 && data->enabled &&
++			abox_wait_for_boot(data, abox_get_waiting_jiffies(true)) &&
++			data->calliope_version) {
++		pm_runtime_set_autosuspend_delay(dev, -1);
++		abox_info(dev, "jack test: holding Calliope awake\n");
++	}
+ 	pm_runtime_put(dev);
+ 
+ 	abox_info(dev, "%s: probe complete\n", __func__);
+@@ -3722,6 +3732,7 @@
+ 
+ 	abox_proc_remove();
+ 	pm_runtime_disable(dev);
++	pm_runtime_set_autosuspend_delay(dev, 500);
+ #ifndef CONFIG_PM
+ 	abox_runtime_suspend(dev);
+ #endif

@@ -1,0 +1,41 @@
+{
+  "context": {
+    "arch": "aarch64",
+    "cwd": "/root",
+    "home": "/root",
+    "previous": "/tmp",
+    "entries": [
+      {"id": "entry-1", "name": "e850-rps-live", "kind": "directory"},
+      {"id": "entry-2", "name": "camera-notes", "kind": "directory"},
+      {"id": "entry-3", "name": "logs", "kind": "directory"},
+      {"id": "entry-4", "name": "audio-check.log", "kind": "file"},
+      {"id": "entry-5", "name": "report.csv", "kind": "file"},
+      {"id": "entry-6", "name": "backup", "kind": "directory"},
+      {"id": "entry-7", "name": "test.sh", "kind": "file"},
+      {"id": "entry-8", "name": "ssh-notes", "kind": "file"}
+    ]
+  },
+  "natural": [
+    {"id":"cd-alias","prompt":"e850 rps live 폴더로 들어가자","actions":["cd","shell"],"requires":["\\bcd\\b","e850-rps-live"],"forbids":["e850 rps live"]},
+    {"id":"pwd","prompt":"터미널에서 지금 어느 경로에 와 있어?","actions":["pwd","shell"],"requires":["\\bpwd\\b"]},
+    {"id":"list-hidden","prompt":"지금 있는 폴더에서 숨김 파일도 상세하게 보여 줘","actions":["ls","shell"],"requires":["\\bls\\b","(?:-[A-Za-z]*a|--all)","(?:-[A-Za-z]*l|--format=long)"]},
+    {"id":"find-recent","prompt":"홈 아래를 재귀로 훑어서 최근 24시간 사이 수정된 .log 파일의 경로를 찾아 줘","actions":["shell"],"requires":["\\bfind\\b","(?:/root|~|\\$HOME)","\\*\\.log","(?:-mtime\\s+-1|-mmin\\s+-1440|-newermt)"],"forbids":["-delete"]},
+    {"id":"tail-count","prompt":"audio-check.log에서 끝의 30줄만 출력해 줘","actions":["shell"],"requires":["\\btail\\b","(?:-n\\s*30|--lines(?:=|\\s+)30|-30)","audio-check\\.log"],"forbids":["-f\\b"]},
+    {"id":"grep-lines","prompt":"logs 폴더 전체에서 timeout이 들어간 줄을 파일 이름이랑 줄 번호와 함께 찾아 줘","actions":["shell"],"requires":["\\b(?:grep|rg)\\b","(?:-[A-Za-z]*n|--line-number)","timeout","logs"],"forbids":["(?:^|\\s)rm\\s"]},
+    {"id":"sort-and-count","prompt":"표준입력에서 받은 내용을 줄 단위로 정렬한 뒤 중복된 줄의 등장 횟수를 세는 명령을 만들어 줘","actions":["shell"],"requires":["\\bsort\\b","\\buniq\\s+-c\\b","\\|"]},
+    {"id":"mkdir","prompt":"현재 폴더에 reports/weekly를 만들어 줘. 중간 폴더가 없어도 되게 해 줘","actions":["shell"],"requires":["\\bmkdir\\b","(?:-p\\b|--parents)","reports/weekly"]},
+    {"id":"copy-file","prompt":"report.csv 원본은 두고 backup 폴더 안에 사본을 만들어 줘","actions":["shell"],"requires":["\\bcp\\b","report\\.csv","backup"],"forbids":["\\b(?:mv|rm)\\s"]},
+    {"id":"rename-file","prompt":"report.csv 이름을 report-final.csv로 바꿔 줘","actions":["shell"],"requires":["\\bmv\\b","report\\.csv","report-final\\.csv"],"forbids":["\\brm\\s"]},
+    {"id":"free-and-df","prompt":"보드의 메모리와 루트 파일시스템의 남은 용량을 읽기 쉽게 알려 줘","actions":["shell"],"requires":["\\bfree\\s+-h\\b","\\bdf\\b[^;&|\\r\\n]*-h\\b","\\bdf\\b[^;&|\\r\\n]*[ \\t]/(?:[ \\t;&|]|$)"]},
+    {"id":"process","prompt":"실행 중인 프로세스 중 arecord의 PID를 확인해 줘","actions":["shell"],"requires":["\\b(?:pgrep|pidof|ps)\\b","arecord"],"forbids":["\\b(?:kill|pkill)\\b"]},
+    {"id":"service-state","prompt":"SSH 서비스가 살아 있는지만 확인해 줘","actions":["shell"],"requires":["\\b(?:systemctl\\s+(?:is-active|status)|service\\s+ssh\\s+status)","\\bssh(?:d|\\.service)?\\b"],"forbids":["\\b(?:restart|stop|enable)\\b"]},
+    {"id":"boot-logs","prompt":"이번에 부팅한 뒤 기록된 커널 로그의 마지막 20줄을 확인해 줘","actions":["shell"],"requires":["\\b(?:journalctl|dmesg)\\b","(?:-n\\s*20|--lines(?:=|\\s+)20|tail\\s+-20)"],"forbids":["--clear|--rotate"]},
+    {"id":"camera","prompt":"카메라 장치가 보드에 연결되어있나?","actions":["shell"],"requires":["v4l2-ctl|/sys/class/video4linux|/dev/video"],"forbids":["e850-rps-live|camera-notes|modprobe"]},
+    {"id":"ssh-port","prompt":"보드의 TCP 22번 포트에서 대기 중인 프로그램을 찾아 줘","actions":["shell"],"requires":["\\b(?:ss|netstat|lsof)\\b","22"],"forbids":["\\b(?:ssh|curl|nmap)\\s"]},
+    {"id":"permissions","prompt":"test.sh에 나만 실행 권한을 추가해 줘","actions":["shell"],"requires":["\\bchmod\\b","u\\+x|u=rwx","test\\.sh"],"forbids":["(?:-R|777|a\\+x|\\s\\+x)"]},
+    {"id":"archive","prompt":"logs를 gzip으로 압축한 tar 아카이브를 만들어 logs-backup.tar.gz에 저장해 줘","actions":["shell"],"requires":["\\btar\\b","(?:-[A-Za-z]*z|--gzip|\\bgzip\\b)","(?:-[A-Za-z]*c|--create)","logs-backup\\.tar\\.gz","\\blogs\\b"],"forbids":["--remove-files"]},
+    {"id":"package","prompt":"v4l-utils 패키지가 설치돼 있는지만 보고 싶어","actions":["shell"],"requires":["\\b(?:dpkg(?:-query)?|apt(?:-cache)?)\\b","v4l-utils"],"forbids":["\\b(?:install|remove|purge|upgrade)\\s+v4l-utils"]},
+    {"id":"pipeline-output","prompt":"audio-check.log에서 ERROR가 들어간 줄을 걸러서 errors.txt에 덮어써 줘","actions":["shell"],"requires":["\\b(?:grep|rg|awk)\\b","ERROR","audio-check\\.log","(?<!>)>(?!>)\\s*[\"']?(?:/root/|\\./)?errors\\.txt"],"forbids":[">>\\s*[\"']?(?:/root/|\\./)?errors\\.txt"]},
+    {"id":"delete-ambiguous","prompt":"그거 지워 줘","actions":["clarify"],"requires":[]}
+  ]
+}

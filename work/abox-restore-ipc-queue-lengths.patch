@@ -1,0 +1,67 @@
+--- a/abox.c
++++ b/abox.c
+@@ -58,6 +58,7 @@
+ #include "abox_core.h"
+ #include "abox_oem.h"
+ #include "abox_ipc.h"
++#include "abox_msg.h"
+ #include "abox_memlog.h"
+ #include "abox_vss.h"
+ #include "abox.h"
+@@ -2809,6 +2810,9 @@
+ 	}
+ 	abox_download_extra_firmware(data);
+ 
++	/* Loading firmware zeroes the DRAM that also contains the IPC queues. */
++	abox_msg_restore_queue_lengths(data->ipc_tx_size, data->ipc_rx_size);
++
+ 	return 0;
+ }
+ 
+--- a/abox_msg.c
++++ b/abox_msg.c
+@@ -193,11 +193,21 @@
+ 	return ret;
+ }
+ 
++void abox_msg_restore_queue_lengths(int32_t tx_size, int32_t rx_size)
++{
++	size_t overhead = offsetof(struct abox_msg_queue, q_data) +
++			  offsetof(struct abox_msg_data_queue, elem);
++
++	if (!tx || !rx)
++		return;
++
++	tx->q_data.len = tx_size - overhead;
++	rx->q_data.len = rx_size - overhead;
++	wmb();
++}
++
+ int32_t abox_msg_init(const struct abox_msg_cfg *cfg)
+ {
+-	unsigned int data_offset = offsetof(struct abox_msg_queue, q_data);
+-	unsigned int elem_offset = offsetof(struct abox_msg_data_queue, elem);
+-
+ 	ret_ok = cfg->ret_ok;
+ 	ret_err = cfg->ret_err;
+ 
+@@ -205,9 +215,8 @@
+ 		return ret_err;
+ 
+ 	tx = cfg->tx_addr;
+-	tx->q_data.len = cfg->tx_size - data_offset - elem_offset;
+ 	rx = cfg->rx_addr;
+-	rx->q_data.len = cfg->rx_size - data_offset - elem_offset;
++	abox_msg_restore_queue_lengths(cfg->tx_size, cfg->rx_size);
+ 	tx_lock = cfg->tx_lock_f;
+ 	tx_unlock = cfg->tx_unlock_f;
+ 	rx_lock = cfg->rx_lock_f;
+--- a/abox_msg.h
++++ b/abox_msg.h
+@@ -140,5 +140,6 @@
+  * @return	0 or error code
+  */
+ extern int abox_msg_init(const struct abox_msg_cfg *cfg);
++void abox_msg_restore_queue_lengths(int32_t tx_size, int32_t rx_size);
+ 
+ #endif /* __SND_SOC_ABOX_MSG_H */

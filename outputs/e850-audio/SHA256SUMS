@@ -1,0 +1,7 @@
+71ec93dd6623d6ff22ad0d686b88f696968a963ff79c056d0ce4e2eeed92a9b0  debs/alsa-utils_1.2.8-1_arm64.deb
+9fa889400fcee4b92c8f4a2fafbb7f2cd33444d9ec1665a71002ab67c06114bb  debs/libasound2_1.2.8-1+b1_arm64.deb
+fe0780d2d3674b2977e0acb0d48b448ad72ba1642564b7dc537f55e839984c2d  debs/libasound2-data_1.2.8-1_all.deb
+fbafeef078ba3bf98f6677d2a82b197c6b576dbabe579b6234ef7f9be04ec151  debs/libatopology2_1.2.8-1+b1_arm64.deb
+d561b668a37ccffeaa4872b6a572809a4aac0458cbfd1214a34b08e1ae72bdbb  debs/libfftw3-single3_3.3.10-1_arm64.deb
+07f8fe4c8c54aa93e9ebc0f45bb6ca22421ad84234e5942b55d08b3b7819021f  debs/libsamplerate0_0.2.2-3_arm64.deb
+a0241296c7d00ec19f7051c938d111576e2769849cc61413ac6498ac714305d9  test.wav

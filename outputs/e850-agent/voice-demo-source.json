@@ -1,0 +1,10 @@
+{
+  "spoken": "현재 폴더 목록 보여 주세요.",
+  "transcript": "현재 폴더 목록 보여주세요.",
+  "known_action": [
+    "list_directory",
+    {
+      "path": "."
+    }
+  ]
+}

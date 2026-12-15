@@ -1,0 +1,54 @@
+{
+  "Qwen3-0.6B-Q4_K_M.gguf": {
+    "sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+    "size": 396705472
+  },
+  "arm64-runtime.tar.gz": {
+    "sha256": "09f244a4dc4b66a66dbe2dc96b64240d7bdf6aa23b0aee63f929b77bcc232dd4",
+    "size": 18290288
+  },
+  "agent.py": {
+    "sha256": "440d8b08ad1c4b36ad6556f073e10fffdc9dc5cdb3c65bd0380f48981829bf8e",
+    "size": 54438
+  },
+  "install.sh": {
+    "sha256": "53108678ed4e808ab7ffe8b01a216dbd9d30a46984e771c4535b0e799e9036bd",
+    "size": 3300
+  },
+  "receive.py": {
+    "sha256": "e41a905ae3b6a71e502e733fdf8af079db1966d52f58a971dfd9692f7bb549e4",
+    "size": 1900
+  },
+  "accurate_file_agent.py": {
+    "sha256": "09860eac8c62f616aa17a39f939877dc443ee707375c68d20a66dd9e4f936492",
+    "size": 27731
+  },
+  "file_operations.py": {
+    "sha256": "89ffe0918e5473a22a584b97482bfc935351e323b1325740b1642e7e40418925",
+    "size": 7418
+  },
+  "file_test_support.py": {
+    "sha256": "70b283e6918400fe06902e7ae638c7647fa757e3b2be427c997ae73553006df9",
+    "size": 2605
+  },
+  "file_plan_holdout.py": {
+    "sha256": "e171d492848c94fc3761d08534e6e3bbeed3f89471250455dfeefa55421aaac2",
+    "size": 7210
+  },
+  "file_plan_acceptance.py": {
+    "sha256": "80b3e27ad5215d1bfb6a65a1e7b36adbdefb9288268cc0f113721667e9ab23f6",
+    "size": 7649
+  },
+  "file_agent_cli.py": {
+    "sha256": "32b4309c3d359e2260aed1090a160a37357ecf699576749818be594295c34274",
+    "size": 7478
+  },
+  "Qwen3-1.7B-Q4_K_M.gguf": {
+    "sha256": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+    "size": 1107409472
+  },
+  "Qwen3.5-2B-Q4_K_M.gguf": {
+    "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+    "size": 1280835840
+  }
+}

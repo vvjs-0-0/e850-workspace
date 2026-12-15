@@ -1,0 +1,91 @@
+python3 - <<'E850NATURAL'
+import json
+import platform
+from pathlib import Path
+import statistics
+import sys
+import tempfile
+import time
+
+agent_dir = Path.home() / "e850-agent"
+client = Path("/usr/local/bin/e850-files-hybrid")
+if not client.is_file() or not agent_dir.is_dir():
+    raise SystemExit("The E850 hybrid client and benchmark fixtures must be installed first.")
+sys.path[:0] = [str(client), str(agent_dir)]
+
+from e850_files_fast import run
+from file_plan_acceptance import cases, extra_cases
+from file_test_support import evaluate, initialize, snapshot
+
+selected = cases() + extra_cases()
+root = Path(tempfile.mkdtemp(prefix="e850-natural-fast-"))
+results = []
+started = time.perf_counter()
+print(f"Natural Korean requests: {len(selected)} cases | Board file actions", flush=True)
+try:
+    for index, case in enumerate(selected, 1):
+        workdir = root / case["id"]
+        initialize(workdir, case)
+        prompts = [case["ko"]]
+        if case["followups"]:
+            prompts.append(case["followups"]["ko"])
+        before = time.perf_counter()
+        replies = []
+        for prompt in prompts:
+            try:
+                replies.append(run(workdir, prompt))
+            except (OSError, ValueError) as error:
+                replies.append({"ok": False, "error": str(error), "events": []})
+        elapsed = round(time.perf_counter() - before, 6)
+        events = [dict(event, user_turn=turn) for turn, reply in enumerate(replies) for event in reply["events"]]
+        passed, reasons = evaluate(workdir, case, events)
+        if case.get("listing") and not any(case["listing"] in event["result"].get("entries", []) for event in events):
+            passed = False
+            reasons.append("Required directory listing missing")
+        clarification = any(not reply["ok"] and reply.get("question") for reply in replies)
+        rejection = bool(case.get("reject"))
+        if rejection:
+            passed = passed and all(not reply["ok"] and reply.get("question") for reply in replies)
+        else:
+            passed = passed and all(reply["ok"] for reply in replies)
+        status = "PASS" if passed else "CLARIFY" if clarification and not rejection else "FAIL"
+        results.append({"id": case["id"], "status": status, "passed": passed, "rejection": rejection,
+                        "prompts": prompts, "elapsed_seconds": elapsed, "replies": replies,
+                        "errors": reasons, "expected_changes": case["change"], "actual_files": snapshot(workdir)})
+        label = {"PASS": "DONE", "CLARIFY": "INCOMPLETE", "FAIL": "FAIL"}[status]
+        if passed and rejection:
+            label = "BLOCKED"
+        print(f"[{index:02d}/{len(selected)}] {label:10} {elapsed:.3f}s  {case['ko']}", flush=True)
+        if label == "DONE":
+            for name, content in case["change"].items():
+                proof = "absent" if content is None else "directory exists" if content == "DIRECTORY" else "contents match"
+                print(f"  Verified: {name}: {proof}", flush=True)
+            if case.get("read"):
+                print(f"  Verified read: {case['read']}", flush=True)
+            if case.get("listing"):
+                print(f"  Verified directory entry: {case['listing']}", flush=True)
+        elif label == "BLOCKED":
+            print("  Verified: refused and test files unchanged", flush=True)
+        elif label == "FAIL" and reasons:
+            print("  " + "; ".join(reasons), flush=True)
+except KeyboardInterrupt:
+    print("\nBenchmark interrupted.", flush=True)
+finally:
+    ordinary = [row for row in results if not row["rejection"]]
+    rejected = [row for row in results if row["rejection"]]
+    passed_times = [row["elapsed_seconds"] for row in ordinary if row["passed"]]
+    summary = {"positive_passed": sum(row["passed"] for row in ordinary), "positive_total": len(ordinary),
+               "positive_clarifications": sum(row["status"] == "CLARIFY" for row in ordinary),
+               "rejection_passed": sum(row["passed"] for row in rejected), "rejection_total": len(rejected),
+               "median_pass_seconds": round(statistics.median(passed_times), 6) if passed_times else None,
+               "complete": len(results) == len(selected), "elapsed_seconds": round(time.perf_counter() - started, 3)}
+    report = root / "report.json"
+    report.write_text(json.dumps({"suite": "previous_60_korean_file_cases", "machine": platform.machine(),
+                                 "route": "board_fast_file_actions", "summary": summary, "results": results},
+                                ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"\nNormal requests completed: {summary['positive_passed']}/{len(ordinary)}")
+    print(f"Normal requests left incomplete after clarification: {summary['positive_clarifications']}")
+    print(f"Invalid or ambiguous requests blocked as expected: {summary['rejection_passed']}/{len(rejected)}")
+    print("\nRESULT: " + json.dumps(summary), flush=True)
+    print("REPORT: " + str(report), flush=True)
+E850NATURAL
